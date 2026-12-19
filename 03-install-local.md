@@ -56,13 +56,13 @@ $ wp core version
 
 | منو | چی توشه | فصل مربوط |
 |---|---|---|
-| Posts | پست‌های وبلاگ (محتوای زمان‌دار) | ۳ |
-| Pages | صفحات ثابت (درباره ما، تماس...) | ۳ |
-| Media | کتابخانه تصاویر و فایل‌ها | ۳ |
-| **Appearance** | تم‌ها و Site Editor | ۴ |
-| **Plugins** | پلاگین‌ها | ۵ |
-| Users | کاربران و نقش‌ها | ۶ |
-| Settings | تنظیمات کلیدی | ۶ |
+| Posts | پست‌های وبلاگ (محتوای زمان‌دار) | ۴ |
+| Pages | صفحات ثابت (درباره ما، تماس...) | ۴ |
+| Media | کتابخانه تصاویر و فایل‌ها | ۴ |
+| **Appearance** | تم‌ها و Site Editor | ۵ |
+| **Plugins** | پلاگین‌ها | ۷ |
+| Users | کاربران و نقش‌ها | ۹ |
+| Settings | تنظیمات کلیدی | ۹ |
 
 اولین کار حرفه‌ای: **Settings → General → Site Language → فارسی** — وردپرس کامل فارسی و RTL می‌شه (ترجمه رسمی خودش داره). Timezone هم بذار Tehran.
 
@@ -86,7 +86,7 @@ $ wp core version
 2. زبان را فارسی کن — منوها را دوباره نگاه کن (همه RTL شدند).
 3. در Local → Open Site Shell بزن و `wp core version` و `wp plugin list` را بزن — چه پلاگین‌هایی از قبل نصب‌اند؟
 4. یک Snapshot به اسم «after-install» بگیر.
-5. (کشف آزاد) در Local → Database tab، اطلاعات اتصال را ببین و در یک فایل یادداشت ذخیره کن (`DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`) — فصل ۱۴ با این‌ها سرور GraphQL/API رو از بیرون تست می‌کنیم.
+5. (کشف آزاد) در Local → Database tab، اطلاعات اتصال را ببین و در یک فایل یادداشت ذخیره کن (`DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`) — در فصل ۱۴ (REST API) و فصل ۱۵ (WPGraphQL) با ساختار API و GraphQL از بیرون کار می‌کنیم.
 
 <details><summary>نکته تمرین ۳</summary>
 

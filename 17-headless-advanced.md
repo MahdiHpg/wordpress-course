@@ -51,7 +51,7 @@ export async function getPreviewPost(slug: string, token: string) {
 
 (WP_APP_PASSWORD = همان Application Password فصل ۱۴ — Base64 از user:password.)
 
-**گام ۳ — استفاده:** در صفحه `[slug]`، وقتی `draftMode().isEnabled` است، به جای `getPostBySlug`، پیش‌نویس را با توکن بخوان.
+**گام ۳ — استفاده:** در صفحه `[slug]`، وقتی `(await draftMode()).isEnabled` است، به جای `getPostBySlug`، پیش‌نویس را با توکن بخوان.
 
 **گام ۴ — لینک در وردپرس:** دکمه پیش‌نمایش وردپرس را طوری شخصی‌سازی کن (یا دستی) به:
 
@@ -59,7 +59,7 @@ export async function getPreviewPost(slug: string, token: string) {
 https://your-site.vercel.app/api/preview?secret=XXX&slug=my-draft
 ```
 
-مشتری روی «Preview» می‌زند → نسخه پیش‌نویس را روی سایت واقعی Next.js می‌بیند — بدون publish! (پلاگین‌هایی مثل Faust.js/Headlessooks همین جریان را خودکار می‌کنند.)
+مشتری روی «Preview» می‌زند → نسخه پیش‌نویس را روی سایت واقعی Next.js می‌بیند — بدون publish! (پلاگین‌هایی مثل Faust.js یا ابزارهای Preview اختصاصی WPGraphQL همین جریان را خودکار می‌کنند.)
 
 ## ۱۷.۲ — فرم‌ها: تماس با ما و کامنت‌ها
 
@@ -68,7 +68,7 @@ https://your-site.vercel.app/api/preview?secret=XXX&slug=my-draft
 ```ts
 "use server";
 export async function submitContact(formData: FormData) {
-  const res = await fetch(`${process.env.WORDPRESS_API_URL!.replace("/graphql", "")}/wp/v2/messages`, {
+  const res = await fetch(`${process.env.WORDPRESS_API_URL!.replace("/graphql", "")}/wp-json/wp/v2/messages`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -119,6 +119,8 @@ export async function generateMetadata({ params }): Promise<Metadata> {
 // next.config.ts
 const nextConfig = {
   images: {
+    // ⚠️ در Next.js 15.3+/16 برای بارگذاری عکس از دامنه لوکال (.local یا IP خصوصی) در توسعه:
+    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
     remotePatterns: [
       { protocol: "http", hostname: "wp-course.local" },
       // و دامنه وردپرس production بعداً

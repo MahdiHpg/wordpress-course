@@ -40,7 +40,7 @@
 }
 ```
 
-Ctrl+Enter → خروجی JSON با دقیقاً همین شکل. نوار سمت راست GraphiQL، **دوکومنت کامل schema** را نشان می‌دهد (Docs) — مستندات زنده خود وردپرس!
+Ctrl+Enter → خروجی JSON با دقیقاً همین شکل. نوار سمت راست GraphiQL، **داکیومنت (مستندات) کامل schema** را نشان می‌دهد (Docs) — مستندات زنده خود وردپرس!
 
 ## ۱۵.۳ — کوئری لیست: پست با عکس شاخص در یک درخواست
 
@@ -98,7 +98,7 @@ Ctrl+Enter → خروجی JSON با دقیقاً همین شکل. نوار سم�
 
 ## ۱۵.۵ — CPT تو + فیلدهای ACF در GraphQL ⭐
 
-CPT پروژه (فصل ۱۰) خودکار در schema آمده: `projects`. برای فیلدهای ACF، پلاگین **WPGraphQL for ACF** را نصب/فعال کن (نسخه جدید ACF خودش پشتیبانی دارد — در Field Group هر فیلد «Show in GraphQL» را on کن یا کل گروه را).
+CPT پروژه (فصل ۱۰) خودکار در schema آمده: `projects`. برای فیلدهای ACF، توجه کن که نسخه‌های جدید ACF پشتیبانی از **REST API** (`Show in REST API`) را به‌صورت پیش‌فرض و داخلی دارند، اما برای اکسپوز شدن فیلدها در **GraphQL** همچنان نصب و فعال‌سازی پلاگین **WPGraphQL for ACF** ضروری است (سپس در Field Group گزینه «Show in GraphQL» را روشن کن).
 
 کوئری واقعی پروژه‌ها:
 
@@ -178,7 +178,7 @@ CPT پروژه (فصل ۱۰) خودکار در schema آمده: `projects`. بر
 
 <details><summary>نکته تمرین ۴</summary>
 
-مسیرهای رایج: (الف) ACF نسخه 6+: Field Group → Settings → GraphQL → Enable؛ (ب) یا پلاگین «WPGraphQL for ACF». بعد از فعال‌سازی، در GraphiQL با Ctrl+Space داخل `projects { ... }` autocomplete فیلدها را می‌بینی — اگر `projectFields` نیامد، schema را رفرش کن (رفرش صفحه).
+پلاگین **WPGraphQL for ACF** را نصب و فعال کن، سپس در ویرایش Field Group گزینه `Show in GraphQL` را روشن کن (توجه: تنظیم داخلی ACF یعنی `Show in REST API` فقط برای REST است و GraphQL بدون WPGraphQL for ACF آن را نمایش نمی‌دهد). بعد از فعال‌سازی، در GraphiQL با Ctrl+Space داخل `projects { ... }` autocomplete فیلدها را می‌بینی — اگر `projectFields` نیامد، صفحه را رفرش کن تا schema تازه شود.
 </details>
 
 ➡️ **فصل بعد:** 🚀 لحظه بزرگ — اتصال Next.js به همین API و ساخت سایت واقعی!

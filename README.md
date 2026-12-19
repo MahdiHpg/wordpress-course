@@ -2,6 +2,8 @@
 
 # 🎓 دوره جامع WordPress — از صفر مطلق تا سایت واقعی، فروشگاه و Headless با Next.js
 
+> **تنظیم و گردآوری:** [مهدی حیدرپور](https://mahdi-hp.ir/)
+
 <div align="center">
 
 [![Language](https://img.shields.io/badge/Language-%D9%81%D8%A7%D8%B1%D8%B3%DB%8C-success?style=for-the-badge)](#)
@@ -10,7 +12,7 @@
 
 </div>
 
-> **نسخه دوره:** ۲۰۲۶ — سازگار با **WordPress 6.9.x** (با اشاره به 7.0 در راه)، Block Themes/Site Editor، **ووکامرس کامل**، زیرساخت ایران (انماد/درگاه/پیامک) و استک Headless مدرن: **REST API + WPGraphQL + ACF**
+> **نسخه دوره:** ۲۰۲۶ — سازگار با **WordPress 6.9 / 7.0** (نسخه 7.0 منتشرشده در مه ۲۰۲۶)، Block Themes/Site Editor، **ووکامرس کامل**، زیرساخت ایران (انماد/درگاه/پیامک) و استک Headless مدرن: **REST API + WPGraphQL + ACF**
 > **مخاطب:** دولوپر Next.js که از وردپرس *هیچی* بلد نیست — و در پایان می‌خواد هم **سایت و فروشگاه تحویل مشتری بده** و هم **Next.js رو فرانت و وردپرس رو بک‌اند** کنه (Headless)
 
 ---
@@ -116,5 +118,7 @@
 برای دریافت نسخه کامل کتاب الکترونیکی، می‌توانید فایل PDF زیر را با بالاترین کیفیت دانلود کنید:
 
 👉 **[دانلود کتاب کامل PDF (حجم ۴.۸ مگابایت)](https://github.com/MahdiHpg/wordpress-course/releases/download/v1.0/WordPress.Headless.Next.js.pdf)**
+
+</div>
 
 
