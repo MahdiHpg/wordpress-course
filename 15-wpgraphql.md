@@ -1,31 +1,41 @@
 # فصل ۱۵ — WPGraphQL: کوئری دقیق از وردپرس ⭐
 
-> 🎯 **هدف:** پلاگین WPGraphQL را نصب می‌کنیم تا وردپرس یک سرور GraphQL کامل شود. با GraphiQL کوئری می‌نویسی: لیست پست‌ها با عکس، CPT با فیلدهای ACF، منوها — همه در یک درخواست. این ستون فقرات پروژه Next.js فصل بعد است.
+> 🎯 **هدف این فصل:** پلاگین **WPGraphQL** رو نصب می‌کنیم تا وردپرس تبدیل بشه به یه سرور **GraphQL** کامل و سریع. توی محیط **GraphiQL** یاد می‌گیری با یک کوئری تمیز: لیست پست‌ها + عکس شاخص، **CPT** + فیلدهای **ACF** و حتی منوهای سایت رو توی یه سینی واحد بگیری — این فصل ستون فقرات پروژه Next.js فصل ۱۶ هست!
 
 ---
 
-## ۱۵.۱ — GraphQL در ۶۰ ثانیه (برای تو که می‌دونی)
+## ۱۵.۱ — GraphQL در ۶۰ ثانیه (سفارش دقیق به جای بوفه شلوغ!)
 
+توی فصل ۱۴ دیدی که REST API مثل بوفه است — یا کلی داده اضافه میده یا مجبورت می‌کنه چند بار برگردی برای عکس‌ها (**N+1**). اما توی **GraphQL**، تو دقیقاً یه لیست سفارش می‌نویسی و سرور همون شکل رو روی **یک سینی** تحویلت می‌ده:
+
+```text
+تو می‌پرسی (شکل دلخواه):                  سرور جواب می‌ده (دقیقاً همون شکل):
+{                                          {
+  posts {                                    "posts": {
+    nodes {                                    "nodes": [
+      title                                      { "title": "..." },
+      featuredImage { node { sourceUrl } }       { "featuredImage": { ... } }
+    }                                          ]
+  }                                          }
+}                                          }
 ```
-تو می‌پرسی (شکل دلخواه):          سرور جواب می‌دهد (همان شکل):
-{                                  {
-  posts {                            "posts": {
-    nodes {                            "nodes": [
-      title                              { "title": "..." },
-      featuredImage { node { sourceUrl } }   { "featuredImage": { ... } }
-    }                                    ]
-  }                                    }
-}                                    }
+
+```mermaid
+flowchart LR
+    R["REST (فصل ۱۴)<br/>درخواست پست‌ها + ۱۲ درخواست جدا برای عکس‌ها<br/>+ دریافت کل متن اضافه"] -.->|"مشکل Over-fetch و N+1"| WP["بک‌اند وردپرس"]
+    G["WPGraphQL (فصل ۱۵)<br/>یک کوئری دقیق به /graphql"] -->|"پست + عکس + دسته + ACF در یک پاسخ ✅"| WP
+    style G fill:#22c55e,color:#fff
+    style WP fill:#2271b1,color:#fff
 ```
 
-هرچی بخوای می‌گیری، نه بیشتر — و روابط (عکس پست، نویسنده، دسته‌ها) در همان درخواست. دقیقاً سه مشکل REST فصل ۱۴ را حل می‌کند.
+---
 
-## ۱۵.۲ — نصب و GraphiQL
+## ۱۵.۲ — نصب WPGraphQL و کار با GraphiQL IDE
 
-1. Plugins → Add New → **WPGraphQL** → Install → Activate
-2. در پنل، منوی جدید **GraphQL → GraphiQL IDE** را باز کن — یک playground آماده (مثل Swagger/Postman برای GraphQL)
+1. توی پنل برو به **افزونه‌ها ← افزودن** ← **`WPGraphQL`** رو نصب و **Activate** کن.
+2. توی منوی پنل یه بخش جدید اضافه می‌شه به اسم **GraphQL ← GraphiQL IDE** (پلی‌گراند تعاملی کوئری — همون Postman/Swagger اختصاصی GraphQL، با مستندات زنده کنار صفحه!).
 
-اولین کوئری‌ات را بزن:
+اولین کوئری‌ات رو توش بزن و `Ctrl + Enter` (یا دکمه Play) رو فشار بده:
 
 ```graphql
 {
@@ -40,11 +50,13 @@
 }
 ```
 
-Ctrl+Enter → خروجی JSON با دقیقاً همین شکل. نوار سمت راست GraphiQL، **داکیومنت (مستندات) کامل schema** را نشان می‌دهد (Docs) — مستندات زنده خود وردپرس!
+همون لحظه خروجی تمیز JSON رو می‌بینی! نوار **Docs** سمت راست/چپ GraphiQL هم مثل نقشه گنج کل **Schema** (ساختار داده‌های سایتت) رو نشون می‌ده.
 
-## ۱۵.۳ — کوئری لیست: پست با عکس شاخص در یک درخواست
+---
 
-همان چیزی که در REST به N+1 دردسر افتاد:
+## ۱۵.۳ — کوئری لیست: پست + عکس شاخص + دسته‌ها در یک درخواست
+
+همون کاری که توی REST باعث دردسر N+1 می‌شد، اینجا توی یه کوئری قشنگ جمع می‌شه:
 
 ```graphql
 {
@@ -74,9 +86,11 @@ Ctrl+Enter → خروجی JSON با دقیقاً همین شکل. نوار سم�
 }
 ```
 
-همه‌چیز: پست + عکس + دسته‌ها — **یک درخواست.** (`pageInfo`/`endCursor` برای cursor-based pagination در Next.js — مثل فصل ۹ دوره Prisma!)
+همه‌چیز — عنوان، عکس شاخص با عرض و ارتفاع، و دسته‌بندی — توی **یه درخواست** اومد! (`pageInfo` و `endCursor` هم برای Pagination صفحه‌بندی Cursor-based توی Next.js هستن.)
 
-## ۱۵.۴ — کوئری تک‌پست (برای صفحه جزئیات)
+---
+
+## ۱۵.۴ — کوئری تک‌پست با Slug (برای صفحه جزئیات)
 
 ```graphql
 {
@@ -85,7 +99,7 @@ Ctrl+Enter → خروجی JSON با دقیقاً همین شکل. نوار سم�
     slug
     title
     date
-    content            ← HTML آماده گوتنبرگ
+    content            # HTML آماده بلوک‌های گوتنبرگ
     author {
       node { name }
     }
@@ -94,13 +108,17 @@ Ctrl+Enter → خروجی JSON با دقیقاً همین شکل. نوار سم�
 }
 ```
 
-`idType: SLUG` یعنی با slug جستجو کن — دقیقاً چیزی که از `params` روتر Next.js می‌گیری.
+پارامتر `idType: SLUG` یعنی با همون کلیدی که از آدرس URL توی Next.js می‌گیریم پیداش کن!
 
-## ۱۵.۵ — CPT تو + فیلدهای ACF در GraphQL ⭐
+---
 
-CPT پروژه (فصل ۱۰) خودکار در schema آمده: `projects`. برای فیلدهای ACF، توجه کن که نسخه‌های جدید ACF پشتیبانی از **REST API** (`Show in REST API`) را به‌صورت پیش‌فرض و داخلی دارند، اما برای اکسپوز شدن فیلدها در **GraphQL** همچنان نصب و فعال‌سازی پلاگین **WPGraphQL for ACF** ضروری است (سپس در Field Group گزینه «Show in GraphQL» را روشن کن).
+## ۱۵.۵ — CPT و فیلدهای ACF در GraphQL ⭐
 
-کوئری واقعی پروژه‌ها:
+CPT پروژه‌ها (فصل ۱۰) اگه `show_in_graphql` یا پیش‌فرض‌های WPGraphQL براش ست باشه (یا توی تنظیمات CPT UI / کد ثبت شه، مثل `'show_in_graphql' => true, 'graphql_single_name' => 'project', 'graphql_plural_name' => 'projects'`) توی Schema ظاهر می‌شه.
+
+و یه نکته بسیار مهم فنی درباره **ACF**: توجه کن که نسخه‌های جدید **ACF** پشتیبانی از **REST API** (`Show in REST API`) رو به‌صورت پیش‌فرض و داخلی دارن، اما برای اکسپوز شدن فیلدهای ACF توی **GraphQL** همچنان نصب و فعال‌سازی پلاگین **WPGraphQL for ACF** ضروریه (و بعدش توی ویرایش Field Group گزینه **Show in GraphQL** رو روشن می‌کنی).
+
+کوئری واقعی پروژه‌ها همراه با فیلدهای ACF و Taxonomy:
 
 ```graphql
 {
@@ -111,7 +129,7 @@ CPT پروژه (فصل ۱۰) خودکار در schema آمده: `projects`. بر
       title
       date
       featuredImage { node { sourceUrl altText } }
-      projectFields {            ← گروه فیلدهای ACF تو
+      projectFields {            # گروه فیلدهای ACF تو
         year
         demoUrl
         technologies
@@ -119,7 +137,7 @@ CPT پروژه (فصل ۱۰) خودکار در schema آمده: `projects`. بر
           nodes { sourceUrl altText }
         }
       }
-      techStack {                ← taxonomy فصل ۱۰
+      techStack {                # Taxonomy اختصاصی فصل ۱۰
         nodes { name slug }
       }
     }
@@ -127,9 +145,11 @@ CPT پروژه (فصل ۱۰) خودکار در schema آمده: `projects`. بر
 }
 ```
 
-این JSON دقیقاً همون shape ای است که در کامپوننت React می‌خواهی — بدون transform!
+ببین JSON خروجی دقیقاً همون شکلیه که توی کامپوننت TypeScript / React می‌خوای — بدون هیچ کد تبدیل اضافه‌ای!
 
-## ۱۵.۶ — منوها و صفحات
+---
+
+## ۱۵.۶ — گرفتن منوها و برگه‌ها در یک درخواست
 
 ```graphql
 {
@@ -147,38 +167,46 @@ CPT پروژه (فصل ۱۰) خودکار در schema آمده: `projects`. بر
 }
 ```
 
-منو و لیست صفحات برای نوار بالای سایت Next.js — در یک درخواست.
+---
 
-## ۱۵.۷ — نکات مهم WPGraphQL
+## ۱۵.۷ — نکته‌های طلایی WPGraphQL در عمل
 
-| نکته | چرا |
+| نکته | چرا مهمه؟ |
 |---|---|
-| پیش‌نویس‌ها با auth | WPGraphQL احراز هویت را با Application Password (فصل ۱۴) هم ساپورت می‌کند — برای Preview فصل ۱۷ |
-| `first: N` به جای per_page | cursor-based؛ برای صفحه‌های بی‌نهایت عالی |
-| caching | WPGraphQL با پلاگین‌های کش (مثل WPGraphQL Smart Cache) بهتر می‌شود — برای production |
-| secure endpoint | endpoint شما `http://wp-course.local/graphql` است — همان را Next.js صدا می‌زند |
+| آدرس **Endpoint** | نقطه اتصال سایت تو `http://wp-course.local/graphql` هست — دقیقاً همینو می‌دیم به Next.js |
+| خواندن پیش‌نویس‌ها | WPGraphQL با **Application Password** (فصل ۱۴) هم کار می‌کنه — برای Preview Mode فصل ۱۷ |
+| `first: N` | به جای `per_page` در REST، از Pagination با `first` و `after: endCursor` استفاده می‌کنه |
+| کش در Production | پلاگین **WPGraphQL Smart Cache** توی سایت زنده سرعت کوئری‌ها رو فوق‌العاده بالا می‌بره |
 
 ---
 
 ## ✅ جمع‌بندی فصل
 
-- **WPGraphQL** = سرور GraphQL روی وردپرس؛ GraphiQL = playground + مستندات زنده
-- لیست با عکس و دسته در یک کوئری؛ تک‌پست با `idType: SLUG`
-- CPT تو = root field (`projects`)؛ ACF بعد از فعال‌سازی GraphQL برای ACF در گروه `projectFields`
-- منوها و صفحات هم در schema — کل داده سایت در یک API مدرن
+- **WPGraphQL** وردپرس رو می‌کنه یه سرور GraphQL توی آدرس `/graphql`؛ **GraphiQL IDE** محیط تست و مستندات زنده توئه.
+- لیست نوشته‌ها همراه با `featuredImage` و `categories` توی یه کوئری میاد؛ تک‌پست با `idType: SLUG`.
+- برای دیدن فیلدهای ACF در GraphQL، علاوه‌بر خود WPGraphQL حتماً **WPGraphQL for ACF** رو نصب و `Show in GraphQL` رو فعال کن.
+- اگه CPT با کد ثبت کردی، حواست به `'show_in_graphql' => true` و اسم‌های مفرد/جمع GraphQL هم باشه.
 
-## 📝 تمرین فصل ۱۵ (خروجی هر کوئری = مصرف مستقیم در فصل ۱۶!)
+## 📝 تمرین فصل ۱۵ (کوئری‌های مستقیم برای فصل ۱۶!)
 
-1. WPGraphQL را نصب/فعال کن و اولین کوئری posts را در GraphiQL بزن.
-2. کوئری لیست با featuredImage را اجرا کن — sourceUrl عکس‌ها را ببین.
-3. کوئری تک‌پست با SLUG را برای `my-first-post` بزن.
-4. WPGraphQL for ACF را فعال کن و کوئری `projects` با `projectFields` را بزن — سال و تکنولوژی‌های پروژه‌هات را ببین! (اگر گروه فیلدها نیامد: در ویرایش Field Group، تب GraphQL → Show in GraphQL را on کن.)
-5. کوئری منوها را بزن؛ اگر منو خالی بود، در پنل منو را بساز و **Location** اش را Primary کن.
-6. (کشف) در GraphiQL، پنل Docs را باز کن و root فیلد `mediaItems` را پیدا کن — همه عکس‌های سایت در یک لیست!
+1. **WPGraphQL** رو نصب و فعال کن و توی **GraphiQL IDE** کوئری ۳ پست اول رو اجرا کن.
+2. کوئری لیست پست‌ها رو همراه با `featuredImage` (`sourceUrl`, `altText`) و `categories` تست کن.
+3. کوئری تک‌پست رو با `idType: SLUG` برای پست `my-first-post` بزن.
+4. **WPGraphQL for ACF** رو نصب و فعال کن، توی Field Group پروژه گزینه `Show in GraphQL` رو روشن کن (اگه CPT با کد ساختی `'show_in_graphql' => true` رو هم به `register_post_type` اضافه کن) و کوئری `projects` با `projectFields` رو بزن!
+5. کوئری `menus` رو بزن و خروجی آیتم‌های منوت رو ببین.
+6. (کشف آزاد) توی پنل **Docs** سمت راست GraphiQL، فیلد `mediaItems` رو پیدا کن و ببین چطور کل کتابخانه رسانه رو یک‌جا می‌گیری.
 
-<details><summary>نکته تمرین ۴</summary>
+<details><summary>جواب‌ها</summary>
 
-پلاگین **WPGraphQL for ACF** را نصب و فعال کن، سپس در ویرایش Field Group گزینه `Show in GraphQL` را روشن کن (توجه: تنظیم داخلی ACF یعنی `Show in REST API` فقط برای REST است و GraphQL بدون WPGraphQL for ACF آن را نمایش نمی‌دهد). بعد از فعال‌سازی، در GraphiQL با Ctrl+Space داخل `projects { ... }` autocomplete فیلدها را می‌بینی — اگر `projectFields` نیامد، صفحه را رفرش کن تا schema تازه شود.
+- پلاگین **WPGraphQL for ACF** رو نصب و فعال کن، سپس توی ویرایش Field Group گزینه `Show in GraphQL` رو روشن کن (یادت باشه تنظیم داخلی ACF یعنی `Show in REST API` فقط برای RESTه و GraphQL بدون WPGraphQL for ACF فیلدها رو نشون نمی‌ده!).
+- یادآوری مهم برای CPT کدنویسی‌شده در فصل ۱۰: توی آرایه `register_post_type('project', [...])` حتماً این سه خط رو اضافه کن تا توی GraphQL ظاهر بشه:
+```php
+'show_in_graphql'     => true,
+'graphql_single_name' => 'project',
+'graphql_plural_name' => 'projects',
+```
+- بعدش توی GraphiQL صفحه رو رفرش کن تا Schema تازه بشه و با `Ctrl + Space` autocomplete فیلدها رو ببینی!
+
 </details>
 
-➡️ **فصل بعد:** 🚀 لحظه بزرگ — اتصال Next.js به همین API و ساخت سایت واقعی!
+➡️ **فصل بعد:** [فصل ۱۶ — Next.js + وردپرس: پروژه Headless کامل](./16-nextjs-headless.md) — لحظه موعود رسید! اپ Next.js رو به وردپرس لوکالت وصل می‌کنیم!

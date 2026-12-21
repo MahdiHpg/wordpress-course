@@ -1,20 +1,27 @@
 # فصل ۱۶ — 🚀 Next.js + وردپرس: پروژه Headless کامل
 
-> 🎯 **لحظه‌ای که کل دوره برایش ساخته شد:** یک اپ Next.js (App Router) که محتوایش را از وردپرس لوکالت می‌خواند: لیست پست‌ها با عکس، صفحه جزئیات هر پست با slug، و آرشیو پروژه‌های CPT با فیلدهای ACF. فرانت = تو؛ بک‌اند = وردپرس.
+> 🎯 **هدف این فصل:** لحظه‌ای که کل دوره براش ساخته شد! یه اپ واقعی **Next.js (App Router)** می‌سازیم که محتواش رو زنده از وردپرس لوکالت می‌خونه: صفحه لیست وبلاگ با عکس، صفحه جزئیات هر پست با `[slug]` و `generateStaticParams`، و آرشیو پروژه‌های **CPT** همراه با فیلدهای **ACF**. آشپزخونه = وردپرس؛ گارسون سریع و خوش‌استایل = Next.js تو!
 
 ---
 
-## ۱۶.۱ — معماری نهایی
+## ۱۶.۱ — معماری نهایی پروژه Headless
 
 ```mermaid
 flowchart LR
-    P["وردپرس لوکال<br/>wp-course.local<br/>(پنل مشتری)"] -->|"graphql<br/>(کوئری‌های فصل ۱۵)"| N["Next.js 15<br/>App Router + Server Components"]
-    N -->|"ISR / revalidate"| B["بازدیدکننده"]
+    P["آشپزخونه: وردپرس لوکال<br/>wp-course.local (پنل مشتری)"] -->|"GraphQL Query (فصل ۱۵)"| N["گارسون: Next.js 15+<br/>App Router + Server Components"]
+    N -->|"ISR (revalidate = 60)"| B["بازدیدکننده<br/>(صفحه فوق‌سریع و تایپ‌شده)"]
+    style P fill:#2271b1,color:#fff
+    style N fill:#000000,color:#fff
+    style B fill:#22c55e,color:#fff
 ```
 
-و یک نکته امنیتی از دوره‌های قبل: **فقط سرور Next.js به وردپرس وصل می‌شود** (Server Components) — endpoint وردپرس هرگز به مرورگر لو نمی‌رود.
+یه نکته امنیتی مهم که از پروژه‌های قبلیت هم بلدی: **فقط سرور Next.js (Server Components) به وردپرس وصل می‌شه** — یعنی آدرس بک‌اند وردپرس و توکن‌ها هیچ‌وقت توی مرورگر بازدیدکننده لو نمی‌رن!
 
-## ۱۶.۲ — ست‌آپ پروژه
+---
+
+## ۱۶.۲ — ست‌آپ پروژه Next.js و لایه داده
+
+ترمینال رو باز کن و پروژه `wp-headless` رو بساز:
 
 ```bash
 $ npx create-next-app@latest wp-headless --typescript --app --src-dir
@@ -22,24 +29,24 @@ $ cd wp-headless
 $ npm i graphql-request
 ```
 
-(`graphql-request` = کلاینت سبک کوئری GraphQL؛ می‌شد با fetch خالی هم رفت — پایین‌تر هر دو را می‌بینی.)
+*(پکیج `graphql-request` یه کلاینت خیلی سبک برای کوئری GraphQLه — پایین‌تر می‌بینی با `fetch` خام هم می‌شه، که هر دو مدل رو بلد باشی.)*
 
-**`.env.local`** (از دوره‌های قبل: هرگز در git!):
+فایل **`.env.local`** رو بساز (یادت نره: هرگز وارد Git نشه!):
 
 ```bash
 WORDPRESS_API_URL="http://wp-course.local/graphql"
 ```
 
-> ⚠️ اگر بعداً روی Vercel دپلوی کردی، `wp-course.local` فقط روی سیستم تو معناست — باید وردپرس روی یک هاست عمومی باشد (فصل ۱۷). لوکال را کامل کن، بعد دپلوی.
+> ⚠️ آدرس `wp-course.local` فقط روی سیستم خودت وجود داره؛ برای دپلوی آنلاین روی Vercel (فصل ۱۷ و ۱۸) باید وردپرس روی یک هاست واقعی با SSL بالا باشه.
 
-**لایه داده:** `src/lib/wp.ts` — همه کوئری‌های وردپرس یک‌جا:
+حالا تمام کوئری‌های وردپرس رو مرتب توی یک فایل می‌ذاریم: **`src/lib/wp.ts`**
 
 ```ts
 import { GraphQLClient } from "graphql-request";
 
 const client = new GraphQLClient(process.env.WORDPRESS_API_URL!);
 
-type Post = {
+export type Post = {
   id: string;
   slug: string;
   title: string;
@@ -50,7 +57,8 @@ type Post = {
 };
 
 export async function getPosts(first = 6): Promise<Post[]> {
-  const data = await client.request<{ posts: { nodes: Post[] } }>(`
+  const data = await client.request<{ posts: { nodes: Post[] } }>(
+    `
     query GetPosts($first: Int!) {
       posts(first: $first) {
         nodes {
@@ -59,57 +67,65 @@ export async function getPosts(first = 6): Promise<Post[]> {
         }
       }
     }
-  `, { first });
+    `,
+    { first }
+  );
   return data.posts.nodes;
 }
 
 export async function getPostBySlug(slug: string): Promise<Post | null> {
-  const data = await client.request<{ post: Post | null }>(`
+  const data = await client.request<{ post: Post | null }>(
+    `
     query GetPost($slug: ID!) {
       post(id: $slug, idType: SLUG) {
         id slug title date content
         featuredImage { node { sourceUrl altText } }
       }
     }
-  `, { slug });
+    `,
+    { slug }
+  );
   return data.post;
 }
 ```
 
-> 💡 تایپ‌ها دستی نوشتیم؛ ابزار **GraphQL Code Generator** می‌تواند از schema وردپرس تایپ بسازد (یادت که هست — قدم بعدی حرفه‌ای‌ات!).
+> 💡 توی پروژه‌های بزرگ‌تر، ابزار **GraphQL Code Generator** می‌تونه از Schema وردپرس برات اتوماتیک TypeScript types بسازه — ولی همین تایپ‌های دستی الان هم فوق‌العاده خوانا و تمیزن.
 
-## ۱۶.۳ — صفحه لیست پست‌ها
+---
 
-`src/app/blog/page.tsx`:
+## ۱۶.۳ — صفحه لیست پست‌ها (`/blog`)
+
+فایل **`src/app/blog/page.tsx`**:
 
 ```tsx
 import Link from "next/link";
 import { getPosts } from "@/lib/wp";
 
-export const revalidate = 60;   // ISR: کش ۶۰ ثانیه (پایین‌تر)
+export const revalidate = 60; // ISR: کش هوشمند ۶۰ ثانیه‌ای
 
 export default async function BlogPage() {
   const posts = await getPosts(12);
 
   return (
     <main dir="rtl" className="max-w-5xl mx-auto p-6">
-      <h1 className="text-3xl font-bold my-8">بلاگ</h1>
+      <h1 className="text-3xl font-bold my-8">وبلاگ</h1>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         {posts.map((post) => (
-          <article key={post.id} className="border rounded-xl overflow-hidden hover:shadow-md">
+          <article key={post.id} className="border rounded-xl overflow-hidden hover:shadow-md transition">
             {post.featuredImage?.node?.sourceUrl && (
-              <img src={post.featuredImage.node.sourceUrl}
-                   alt={post.featuredImage.node.altText ?? ""}
-                   className="w-full h-40 object-cover" />
+              <img
+                src={post.featuredImage.node.sourceUrl}
+                alt={post.featuredImage.node.altText ?? ""}
+                className="w-full h-40 object-cover"
+              />
             )}
             <div className="p-4">
               <h2 className="font-semibold">{post.title}</h2>
-              <time className="text-sm text-gray-500">
+              <time className="text-sm text-gray-500 block mt-1">
                 {new Date(post.date).toLocaleDateString("fa-IR")}
               </time>
-              <Link href={`/blog/${post.slug}`}
-                    className="text-blue-600 text-sm mt-2 inline-block">
-                ادامه مطلب →
+              <Link href={`/blog/${post.slug}`} className="text-blue-600 text-sm mt-3 inline-block">
+                ادامه مطلب ←
               </Link>
             </div>
           </article>
@@ -120,11 +136,13 @@ export default async function BlogPage() {
 }
 ```
 
-Server Component معمولی — `await` مستقیم، بدون useEffect. حمله کن به `http://localhost:3000/blog`!
+ببین چقدر تمیزه: **Server Component** خالص — مستقیم `await getPosts(12)` بدون حتی یک خط `useEffect`! سایت Local روشن باشه و بزن `npm run dev` ← آدرس `http://localhost:3000/blog` رو باز کن! 🎉
 
-## ۱۶.۴ — صفحه جزئیات با slug (دینامیک روت)
+---
 
-`src/app/blog/[slug]/page.tsx`:
+## ۱۶.۴ — صفحه جزئیات هر پست (`/blog/[slug]`)
+
+فایل **`src/app/blog/[slug]/page.tsx`**:
 
 ```tsx
 import { notFound } from "next/navigation";
@@ -132,7 +150,7 @@ import { getPostBySlug, getPosts } from "@/lib/wp";
 
 export const revalidate = 60;
 
-// پیش‌ساخت صفحات محبوب در build (Static Generation):
+// پیش‌ساخت صفحات پست‌ها در زمان build (SSG):
 export async function generateStaticParams() {
   const posts = await getPosts(10);
   return posts.map((p) => ({ slug: p.slug }));
@@ -143,7 +161,7 @@ export default async function PostPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const { slug } = await params;
+  const { slug } = await params; // در Next 15+ params یک Promise است!
   const post = await getPostBySlug(slug);
 
   if (!post) notFound();
@@ -152,11 +170,12 @@ export default async function PostPage({
     <main dir="rtl" className="max-w-2xl mx-auto p-6">
       <h1 className="text-3xl font-bold my-6">{post.title}</h1>
       {post.featuredImage?.node?.sourceUrl && (
-        <img src={post.featuredImage.node.sourceUrl}
-             alt={post.featuredImage.node.altText ?? ""}
-             className="rounded-xl w-full" />
+        <img
+          src={post.featuredImage.node.sourceUrl}
+          alt={post.featuredImage.node.altText ?? ""}
+          className="rounded-xl w-full"
+        />
       )}
-      {/* content از وردپرس HTML آماده است: */}
       <article
         className="prose prose-lg mt-6 max-w-none"
         dangerouslySetInnerHTML={{ __html: post.content ?? "" }}
@@ -166,19 +185,22 @@ export default async function PostPage({
 }
 ```
 
-سه نکته‌ی این فایل که «همه‌چیز» است:
+سه نکته طلایی توی این فایل:
+1. **`generateStaticParams`**: موقع بیلد صفحات رو از قبل آماده می‌کنه تا لود در حد چند میلی‌ثانیه بشه (**SSG** — Static Site Generation).
+2. **`revalidate = 60`** (**ISR** — **Incremental Static Regeneration**؛ نوسازی تدریجی بدون بیلد مجدد، عین آپدیت کردن ویترین مغازه هر ۶۰ ثانیه بدون بستن درِ مغازه!): مشتری توی وردپرس پست می‌ذاره و حداکثر ظرف یک دقیقه بدون هیچ دپلوی مجددی توی Next.js ظاهر می‌شه!
+3. **`dangerouslySetInnerHTML`**: محتوای HTML گوتنبرگ رو رندر می‌کنه — چون محتوا از پنل ادمین خودت میاد (نه کاربر ناشناس) امنه و فقط اسمش ترسناکه!
 
-1. **`generateStaticParams`** = در build، برای پست‌های شناخته‌شده صفحه HTML آماده می‌سازد (SSG) — سرعت نور
-2. **`revalidate = 60`** = ISR: بعد از ۶۰ ثانیه، بعدی که آمد، صفحه از نو از وردپرس رندر می‌شود — یعنی مشتری پست جدید می‌گذارد و حداکثر تا یک دقیقه در سایتت ظاهر می‌شود، بدون دپلوی مجدد!
-3. **`dangerouslySetInnerHTML`** = محتوای HTML گوتنبرگ. امن است چون محتوا از پنل خودت می‌آید (نه کاربران ناشناس) — و اسمش فقط ترسناکه!
+---
 
-## ۱۶.۵ — آرشیو پروژه‌ها (CPT + ACF)
+## ۱۶.۵ — آرشیو پروژه‌ها: مصرف CPT + ACF با `fetch` خام
 
-`src/app/projects/page.tsx` — با فیلدهای ACF فصل ۱۵:
+اینجا فایل **`src/app/projects/page.tsx`** رو با `fetch` استاندارد Next.js می‌نویسیم تا ببینی بدون `graphql-request` هم چقدر راحته:
 
 ```tsx
 type Project = {
-  id: string; slug: string; title: string;
+  id: string;
+  slug: string;
+  title: string;
   featuredImage?: { node?: { sourceUrl?: string } };
   projectFields?: {
     year?: number;
@@ -189,14 +211,18 @@ type Project = {
 
 async function getProjects(): Promise<Project[]> {
   const res = await fetch(process.env.WORDPRESS_API_URL!, {
-    method: "POST",                       // GraphQL با POST
+    method: "POST", // درخواست‌های GraphQL معمولاً با POST فرستاده می‌شن
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      query: `query { projects(first: 20) {
-        nodes { id slug title
-          featuredImage { node { sourceUrl } }
-          projectFields { year demoUrl technologies }
-        } } }`,
+      query: `query {
+        projects(first: 20) {
+          nodes {
+            id slug title
+            featuredImage { node { sourceUrl } }
+            projectFields { year demoUrl technologies }
+          }
+        }
+      }`,
     }),
     next: { revalidate: 60 },
   });
@@ -208,17 +234,23 @@ export default async function ProjectsPage() {
   const projects = await getProjects();
   return (
     <main dir="rtl" className="max-w-5xl mx-auto p-6">
-      <h1 className="text-3xl font-bold my-8">پورتفولیو</h1>
+      <h1 className="text-3xl font-bold my-8">پورتفولیو پروژه‌ها</h1>
       <div className="grid sm:grid-cols-2 gap-6">
         {projects.map((p) => (
           <div key={p.id} className="border rounded-xl p-5">
-            <h2 className="font-bold">{p.title}</h2>
-            <p className="text-gray-500 text-sm">
+            <h2 className="font-bold text-lg">{p.title}</h2>
+            <p className="text-gray-500 text-sm mt-1">
               {p.projectFields?.year} — {p.projectFields?.technologies?.join("، ")}
             </p>
             {p.projectFields?.demoUrl && (
-              <a href={p.projectFields.demoUrl} target="_blank"
-                 className="text-blue-600 text-sm">دمو ↗</a>
+              <a
+                href={p.projectFields.demoUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-blue-600 text-sm mt-3 inline-block"
+              >
+                مشاهده دمو ↗
+              </a>
             )}
           </div>
         ))}
@@ -228,45 +260,43 @@ export default async function ProjectsPage() {
 }
 ```
 
-(اینجا عمداً با `fetch` خالی نوشتم تا هر دو روش را دیده باشی — graphql-request یا fetch خام، سلیقه‌ای است.)
+---
 
-## ۱۶.۶ — خلاصه چرخه کامل
+## ۱۶.۶ — چرخه کامل اجرا
 
 ```bash
-# وردپرس (فصل‌های ۳ تا ۱۵):
-docker compose up -d    # ببخشید! mean: در Local دکمه Start 😄
-
-# فرانت:
+# ۱. توی برنامه Local سایت wp-course رو Start کن
+# ۲. توی ترمینال پروژه Next.js:
 npm run dev
-# /blog        ← لیست از GraphQL
-# /blog/[slug] ← جزئیات
-# /projects    ← CPT + ACF
+# /blog        ← لیست نوشته‌ها از WPGraphQL
+# /blog/[slug] ← جزئیات هر نوشته با ISR
+# /projects    ← پروژه‌های CPT + فیلدهای ACF
 ```
 
-مشتری در پنل وردپرس پست می‌گذارد → تا ۶۰ ثانیه بعد، سایت Next.js تو به‌روز است. **Headless کامل شد.** 🎉
+مبارکه! تو همین الان یه معماری واقعی **Headless WordPress + Next.js** ساختی! 🎉
 
 ---
 
 ## ✅ جمع‌بندی فصل
 
-- `WORDPRESS_API_URL` در `.env.local`؛ لایه داده در `lib/wp.ts` (کوئری‌های فصل ۱۵)
-- لیست = Server Component + grid؛ جزئیات = `[slug]` + `generateStaticParams` + `notFound`
-- **`revalidate` = پل زنده بودن محتوا بدون دپلوی** (ISR)
-- `content.rendered` با `dangerouslySetInnerHTML` (از پنل خودت = امن)
-- CPT/ACF = typed data در کامپوننت‌ها
+- `WORDPRESS_API_URL` توی `.env.local`؛ لایه کوئری تمیز توی `src/lib/wp.ts`.
+- لیست و جزئیات با **Server Components** + `generateStaticParams` + `await params` + `notFound()`.
+- **`revalidate = 60` (ISR)** باعث می‌شه محتوای جدید وردپرس بدون بیلد و دپلوی دوباره روی Next.js بیاد.
+- داده‌های **CPT + ACF** مثل آب خوردن تایپ‌دار توی فرانت رندر می‌شن.
 
-## 📝 تمرین فصل ۱۶ (پروژه اصلی دوره — حتماً کاملش کن!)
+## 📝 تمرین فصل ۱۶ (پروژه اصلی دوره!)
 
-1. پروژه `wp-headless` را بساز، `.env.local` را ست کن و صفحه `/blog` را اجرا کن — پست‌های واقعی‌ات را ببین!
-2. صفحه جزئیات `/blog/[slug]` را بساز و از لیست بهش بری.
-3. تست ISR: در وردپرس یک پست جدید Publish کن؛ ۶۰ ثانیه صبر، رفرش — هست؟ بعد `revalidate = 10` کن و دوباره تست کن.
-4. صفحه `/projects` را با ACF بساز — فیلدهای سال و تکنولوژی را نمایش بده.
-5. چالش UI: کارت‌ها را با Tailwind حرفه‌ای کن (سایه، hover، تاریخ فارسی با `toLocaleDateString("fa-IR")`).
-6. چالش بعدی: صفحه 404 سفارشی (`not-found.tsx`) و لینک «بازگشت به بلاگ».
+1. پروژه `wp-headless` رو بساز، `.env.local` رو تنظیم کن و صفحه `/blog` رو بالا بیار تا نوشته‌های فصل ۴ رو با چشم خودت توی Next.js ببینی!
+2. صفحه جزئیات `/blog/[slug]` رو بساز و از کارت‌های وبلاگ بهش لینک بده.
+3. **تست واقعی ISR:** توی پنل وردپرس یه نوشته جدید Publish کن، ۶۰ ثانیه صبر کن و صفحه `/blog` رو رفرش کن (برای دیدن اثر کش، توی محیط تولیدی `npm run build && npm start` تست کن!).
+4. صفحه `/projects` رو بساز و پروژه‌های CPT و فیلدهای ACF فصل ۱۰ رو نشون بده.
+5. یه صفحه `not-found.tsx` شیک برای وقت‌هایی که کاربر آدرس ناموجود می‌زنه طراحی کن.
 
-<details><summary>نکته تمرین ۳</summary>
+<details><summary>جواب‌ها</summary>
 
-ISR با `revalidate` کش سرور Next.js را منقضی می‌کند. برای «آنی» شدن (بدون انتظار ۶۰ ثانیه) راه پیشرفته: Webhook از وردپرس به `revalidatePath` در Next.js (Route Handler) — در فصل ۱۷!
+- چرا توی `npm run dev` تغییرات بلافاصله میان ولی `revalidate = 60` توی پروداکشن معنی پیدا می‌کنه؟ چون توی حالت `dev` سرور Next.js کش ISR رو هر بار تازه می‌کنه؛ برای تست واقعی رفتار `revalidate` بزن `npm run build && npm run start`.
+- اگه میخوای حتی همون ۶۰ ثانیه هم صبر نکنی و هم‌زمان با دکمه Publish وردپرس سایت آپدیت شه، توی **فصل ۱۷** با **On-Demand Revalidation (`revalidatePath`)** دقیقاً همینو می‌سازیم!
+
 </details>
 
-➡️ **فصل بعد:** حرفه‌ای‌سازی — Preview پیش‌نویس‌ها، فرم‌ها، سئوی Yoast، تصاویر next/image و دپلوی روی Vercel.
+➡️ **فصل بعد:** [فصل ۱۷ — Headless پیشرفته: Preview، فرم‌ها، SEO، تصاویر و دپلوی](./17-headless-advanced.md) — وقتشه دمو رو تبدیل کنیم به یک محصول قابل تحویل به مشتری واقعی!
